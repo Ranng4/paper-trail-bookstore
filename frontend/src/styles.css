@@ -39,3 +39,38 @@
   --accent-soft: #2b4464; --green-soft: #334a38; --green-text: #c3ddbd; --amber-soft: #493b27; --amber-text: #f6d39e;
   --danger-soft: #4d322e; --danger: #f4bdac; --focus: #accdf6; --shadow: 0 16px 40px #11192355;
 }
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--canvas); color: var(--ink); font-family: var(--sans); font-size: 16px; line-height: 1.55; }
+a { color: inherit; text-decoration: none; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; touch-action: manipulation; }
+button, a, input, select, textarea, summary { -webkit-tap-highlight-color: transparent; }
+button:disabled { opacity: .47; cursor: not-allowed; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+::selection { color: var(--ink); background: var(--accent-soft); }
+h1, h2, h3, h4, p, dl, dd { margin: 0; }
+h1, h2, h3, h4 { line-height: 1.25; overflow-wrap: anywhere; }
+svg { flex-shrink: 0; vertical-align: middle; }
+.skip-link { position: fixed; z-index: 10; left: 12px; top: 8px; padding: 12px; background: var(--paper); transform: translateY(-160%); }
+.skip-link:focus { transform: translateY(0); }
+.row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.justify { justify-content: space-between; }
+.stack { display: grid; gap: 16px; }
+.mono { font-family: var(--mono); }
+.muted { color: var(--muted); }
+.price-large { color: var(--accent); font: 700 25px/1.2 var(--mono); }
+.full { width: 100%; justify-content: center; }
+.button, .icon-button, .add-button {
+  min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  border: 1px solid transparent; border-radius: 5px; padding: 0 14px; background: transparent;
+  font-size: .9rem; font-weight: 650; line-height: 1.2; white-space: nowrap; transition: background-color 160ms, border-color 160ms, color 160ms, opacity 160ms;
+}
+.button:active:not(:disabled), .icon-button:active:not(:disabled), .add-button:active:not(:disabled) { opacity: .7; }
+.icon-button { padding: 0; width: 44px; min-width: 44px; }
+.icon-button:hover:not(:disabled), .text-button:hover { background: var(--subtle); }
+.primary { color: var(--white); background: var(--accent); border-color: var(--accent); }
+.primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+.outline { border-color: var(--rule); background: var(--paper); }
+.outline:hover:not(:disabled), .outline.is-active { background: var(--subtle); border-color: var(--muted); }
+.text-button { color: var(--accent); }
