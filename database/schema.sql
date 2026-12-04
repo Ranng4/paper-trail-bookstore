@@ -229,3 +229,110 @@ DROP TRIGGER IF EXISTS books_inventory_update;
 DROP PROCEDURE IF EXISTS credit_account;
 DROP PROCEDURE IF EXISTS receive_purchase;
 DROP PROCEDURE IF EXISTS ship_order;
+
+DELIMITER $$
+CREATE TRIGGER books_inventory_insert AFTER INSERT ON books FOR EACH ROW
+BEGIN
+  IF NEW.stock > 0 THEN
+    INSERT INTO inventory_movements (book_id, quantity_delta, stock_after)
+      VALUES (NEW.id, NEW.stock, NEW.stock);
+  END IF;
+END$$
+
+CREATE TRIGGER books_inventory_update AFTER UPDATE ON books FOR EACH ROW
+BEGIN
+  IF NEW.stock <> OLD.stock THEN
+    INSERT INTO inventory_movements (book_id, quantity_delta, stock_after)
+      VALUES (NEW.id, NEW.stock - OLD.stock, NEW.stock);
+  END IF;
+END$$
+
+CREATE PROCEDURE credit_account(IN p_id BIGINT, IN p_amount DECIMAL(12,2))
+BEGIN
+  DECLARE v_balance DECIMAL(12,2);
+  DECLARE EXIT HANDLER FOR SQLEXCEPTION BEGIN ROLLBACK; RESIGNAL; END;
+  START TRANSACTION;
+  IF p_amount IS NULL OR p_amount <= 0 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID_AMOUNT';
+  END IF;
+  UPDATE accounts SET balance = balance + p_amount WHERE id = p_id AND role = 'customer';
+  IF ROW_COUNT() = 0 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'CUSTOMER_NOT_FOUND';
+  END IF;
+  SELECT balance INTO v_balance FROM accounts WHERE id = p_id;
+  INSERT INTO balance_entries (account_id, amount, balance_after) VALUES (p_id, p_amount, v_balance);
+  COMMIT;
+END$$
+
+CREATE PROCEDURE receive_purchase(IN p_id BIGINT)
+BEGIN
+  DECLARE v_book BIGINT DEFAULT NULL;
+  DECLARE v_qty INT;
+  DECLARE v_status VARCHAR(12);
+  DECLARE EXIT HANDLER FOR SQLEXCEPTION BEGIN ROLLBACK; RESIGNAL; END;
+  START TRANSACTION;
+  SELECT book_id, quantity, status INTO v_book, v_qty, v_status
+    FROM purchase_orders WHERE id = p_id FOR UPDATE;
+  IF v_book IS NULL THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PURCHASE_NOT_FOUND';
+  END IF;
+  IF v_status = 'received' THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'ALREADY_RECEIVED';
+  END IF;
+  UPDATE books SET stock = stock + v_qty WHERE id = v_book;
+  DELETE FROM manual_shortages WHERE book_id = v_book AND quantity <= v_qty;
+  UPDATE manual_shortages SET quantity = quantity - v_qty WHERE book_id = v_book;
+  UPDATE purchase_orders SET status = 'received', received_at = CURRENT_TIMESTAMP WHERE id = p_id;
+  COMMIT;
+END$$
+
+CREATE PROCEDURE ship_order(IN p_id BIGINT, IN p_carrier VARCHAR(80), IN p_tracking VARCHAR(100))
+BEGIN
+  DECLARE v_customer BIGINT DEFAULT NULL;
+  DECLARE v_total DECIMAL(12,2);
+  DECLARE v_status VARCHAR(12);
+  DECLARE v_balance DECIMAL(12,2);
+  DECLARE v_level TINYINT;
+  DECLARE v_limit DECIMAL(12,2);
+  DECLARE v_book BIGINT;
+  DECLARE v_qty INT;
+  DECLARE v_done BOOLEAN DEFAULT FALSE;
+  DECLARE v_items CURSOR FOR SELECT book_id, quantity FROM order_lines WHERE order_id = p_id ORDER BY book_id;
+  DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_done = TRUE;
+  DECLARE EXIT HANDLER FOR SQLEXCEPTION BEGIN ROLLBACK; RESIGNAL; END;
+  START TRANSACTION;
+  SELECT customer_id, total, status INTO v_customer, v_total, v_status FROM orders WHERE id = p_id FOR UPDATE;
+  IF v_customer IS NULL THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'ORDER_NOT_FOUND';
+  END IF;
+  IF v_status = 'shipped' THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'ALREADY_SHIPPED';
+  END IF;
+  IF v_total <= 0 OR NOT EXISTS (SELECT 1 FROM order_lines WHERE order_id = p_id) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'EMPTY_ORDER';
+  END IF;
+  IF CHAR_LENGTH(TRIM(COALESCE(p_carrier, ''))) = 0 OR CHAR_LENGTH(TRIM(COALESCE(p_tracking, ''))) = 0 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID_SHIPMENT';
+  END IF;
+  SELECT balance, credit_level, credit_limit INTO v_balance, v_level, v_limit
+    FROM accounts WHERE id = v_customer AND role = 'customer' FOR UPDATE;
+  IF v_done OR (v_level < 5 AND v_balance - v_total < -v_limit) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INSUFFICIENT_BALANCE';
+  END IF;
+  OPEN v_items;
+  items: LOOP
+    FETCH v_items INTO v_book, v_qty;
+    IF v_done THEN LEAVE items; END IF;
+    UPDATE books SET stock = stock - v_qty WHERE id = v_book AND stock >= v_qty;
+    IF ROW_COUNT() <> 1 THEN
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INSUFFICIENT_STOCK';
+    END IF;
+  END LOOP;
+  CLOSE v_items;
+  UPDATE accounts SET balance = balance - v_total WHERE id = v_customer;
+  INSERT INTO balance_entries (account_id, order_id, amount, balance_after)
+    VALUES (v_customer, p_id, -v_total, v_balance - v_total);
+  INSERT INTO shipments (order_id, carrier, tracking_no) VALUES (p_id, p_carrier, p_tracking);
+  UPDATE orders SET status = 'shipped' WHERE id = p_id;
+  COMMIT;
+END$$
