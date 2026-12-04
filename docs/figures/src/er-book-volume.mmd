@@ -1,0 +1,20 @@
+erDiagram
+  BOOKS ||--o{ BOOK_VOLUMES : "丛书分册"
+  BOOKS ||--o{ INVENTORY_MOVEMENTS : "库存流水"
+
+  BOOKS {
+    bigint id PK
+    varchar book_no UK
+    varchar title
+  }
+  BOOK_VOLUMES {
+    bigint book_id PK
+    int volume_no PK
+    varchar title
+  }
+  INVENTORY_MOVEMENTS {
+    bigint id PK
+    bigint book_id FK
+    int quantity_delta
+    int stock_after
+  }

@@ -1,0 +1,36 @@
+erDiagram
+  SUPPLIERS ||--o{ SUPPLIER_OFFERS : "发布"
+  SUPPLIERS ||--o{ PURCHASE_ORDERS : "供货"
+  SUPPLIERS o|--o{ MANUAL_SHORTAGES : "期望供货"
+  BOOKS ||--o{ PURCHASE_ORDERS : "采购"
+  BOOKS ||--o| MANUAL_SHORTAGES : "人工缺书"
+
+  SUPPLIERS {
+    bigint id PK
+    bigint account_id FK
+    varchar name
+    varchar contact
+  }
+  SUPPLIER_OFFERS {
+    bigint supplier_id PK
+    varchar book_no PK
+    decimal cost
+    int available
+  }
+  PURCHASE_ORDERS {
+    bigint id PK
+    bigint book_id FK
+    bigint supplier_id FK
+    int quantity
+    decimal cost
+  }
+  MANUAL_SHORTAGES {
+    bigint book_id PK
+    bigint supplier_id FK
+    int quantity
+  }
+  BOOKS {
+    bigint id PK
+    varchar book_no UK
+    varchar title
+  }

@@ -1,0 +1,21 @@
+erDiagram
+  BOOKS ||--o{ BOOK_AUTHORS : "有序作者"
+  BOOKS ||--o{ BOOK_KEYWORDS : "关键词"
+
+  BOOKS {
+    bigint id PK
+    varchar book_no UK
+    varchar title
+    decimal price
+    int stock
+  }
+  BOOK_AUTHORS {
+    bigint book_id PK
+    int position PK
+    varchar name
+  }
+  BOOK_KEYWORDS {
+    bigint book_id PK
+    int position PK
+    varchar keyword
+  }
