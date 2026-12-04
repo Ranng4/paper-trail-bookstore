@@ -172,3 +172,60 @@ CREATE TABLE IF NOT EXISTS inventory_movements (
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   INDEX (book_id, id),
   FOREIGN KEY (book_id) REFERENCES books(id)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS quote_requests (
+  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  customer_id BIGINT NOT NULL,
+  query_text VARCHAR(160) NOT NULL,
+  note VARCHAR(400) NOT NULL DEFAULT '',
+  reply VARCHAR(400),
+  quoted_price DECIMAL(8,2) CHECK (quoted_price > 0),
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  replied_at DATETIME,
+  FOREIGN KEY (customer_id) REFERENCES accounts(id),
+  CHECK ((reply IS NULL) = (replied_at IS NULL))
+) ENGINE=InnoDB;
+
+CREATE OR REPLACE VIEW v_book_catalog AS
+  SELECT b.*,
+    COALESCE((SELECT GROUP_CONCAT(a.name ORDER BY a.position SEPARATOR '／')
+      FROM book_authors a WHERE a.book_id = b.id), '') AS author_text
+  FROM books b;
+
+CREATE OR REPLACE VIEW v_pending_demand AS
+  SELECT l.book_id, SUM(l.quantity) AS quantity, MIN(o.created_at) AS oldest_order
+  FROM order_lines l JOIN orders o ON o.id = l.order_id
+  WHERE o.status = 'pending'
+  GROUP BY l.book_id;
+
+CREATE OR REPLACE VIEW v_shortages AS
+  SELECT b.id AS book_id, b.book_no, b.title, b.publisher, b.stock, b.min_stock,
+    s.supplier_id, m.supplier_id AS preferred_supplier_id,
+    GREATEST(COALESCE(m.quantity, 0), b.min_stock + COALESCE(d.quantity, 0) - b.stock) AS quantity,
+    COALESCE(m.quantity, 0) AS manual_quantity,
+    CAST(COALESCE(d.quantity, 0) AS SIGNED) AS pending_quantity,
+    COALESCE((SELECT SUM(p.quantity) FROM purchase_orders p
+      WHERE p.book_id = b.id AND p.status = 'ordered'), 0) AS incoming_quantity,
+    COALESCE(m.registered_at, d.oldest_order) AS registered_at
+  FROM books b
+  LEFT JOIN manual_shortages m ON m.book_id = b.id
+  LEFT JOIN v_pending_demand d ON d.book_id = b.id
+  LEFT JOIN (SELECT book_no, MIN(supplier_id) AS supplier_id FROM supplier_offers GROUP BY book_no) s
+    ON s.book_no = b.book_no
+  WHERE GREATEST(COALESCE(m.quantity, 0), b.min_stock + COALESCE(d.quantity, 0) - b.stock) > 0;
+
+CREATE OR REPLACE VIEW v_order_status AS
+  SELECT o.*, a.name AS customer_name, s.carrier, s.tracking_no, s.shipped_at,
+    CASE WHEN o.status = 'shipped' THEN 'shipped'
+      WHEN EXISTS (SELECT 1 FROM order_lines l JOIN books b ON b.id = l.book_id
+        WHERE l.order_id = o.id AND b.stock < l.quantity) THEN 'backorder'
+      ELSE 'ready' END AS fulfillment
+  FROM orders o JOIN accounts a ON a.id = o.customer_id
+  LEFT JOIN shipments s ON s.order_id = o.id;
+
+DROP TRIGGER IF EXISTS books_inventory_insert;
+DROP TRIGGER IF EXISTS books_inventory_update;
+DROP PROCEDURE IF EXISTS credit_account;
+DROP PROCEDURE IF EXISTS receive_purchase;
+DROP PROCEDURE IF EXISTS ship_order;
