@@ -75,3 +75,100 @@ CREATE TABLE IF NOT EXISTS book_volumes (
   title VARCHAR(120) NOT NULL,
   PRIMARY KEY (book_id, volume_no),
   FOREIGN KEY (book_id) REFERENCES books(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS supplier_offers (
+  supplier_id BIGINT NOT NULL,
+  book_no VARCHAR(32) NOT NULL,
+  title VARCHAR(120) NOT NULL,
+  publisher VARCHAR(100) NOT NULL,
+  cost DECIMAL(8,2) NOT NULL CHECK (cost > 0),
+  available INT NOT NULL CHECK (available BETWEEN 0 AND 100000),
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (supplier_id, book_no),
+  INDEX (book_no),
+  FOREIGN KEY (supplier_id) REFERENCES suppliers(id)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS manual_shortages (
+  book_id BIGINT NOT NULL PRIMARY KEY,
+  supplier_id BIGINT,
+  quantity INT NOT NULL CHECK (quantity BETWEEN 1 AND 100000),
+  registered_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (book_id) REFERENCES books(id),
+  FOREIGN KEY (supplier_id) REFERENCES suppliers(id)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS purchase_orders (
+  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  book_id BIGINT NOT NULL,
+  supplier_id BIGINT NOT NULL,
+  quantity INT NOT NULL CHECK (quantity BETWEEN 1 AND 100000),
+  unit_cost DECIMAL(8,2) NOT NULL CHECK (unit_cost > 0),
+  status VARCHAR(12) NOT NULL DEFAULT 'ordered' CHECK (status IN ('ordered', 'received')),
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  received_at DATETIME,
+  INDEX (book_id, status),
+  FOREIGN KEY (book_id) REFERENCES books(id),
+  FOREIGN KEY (supplier_id) REFERENCES suppliers(id),
+  CHECK ((status = 'received') = (received_at IS NOT NULL))
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS orders (
+  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  customer_id BIGINT NOT NULL,
+  request_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  address VARCHAR(240) NOT NULL,
+  discount_percent TINYINT UNSIGNED NOT NULL CHECK (discount_percent IN (10,15,20,25)),
+  subtotal DECIMAL(12,2) NOT NULL DEFAULT 0 CHECK (subtotal >= 0),
+  total DECIMAL(12,2) NOT NULL DEFAULT 0,
+  status VARCHAR(12) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','shipped')),
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX (customer_id, id),
+  UNIQUE (customer_id, request_id),
+  INDEX (status, id),
+  FOREIGN KEY (customer_id) REFERENCES accounts(id),
+  CHECK (total >= 0 AND total <= subtotal)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS order_lines (
+  order_id BIGINT NOT NULL,
+  book_id BIGINT NOT NULL,
+  book_title VARCHAR(120) NOT NULL,
+  quantity INT NOT NULL CHECK (quantity BETWEEN 1 AND 999),
+  unit_price DECIMAL(8,2) NOT NULL CHECK (unit_price > 0),
+  PRIMARY KEY (order_id, book_id),
+  INDEX (book_id, order_id),
+  FOREIGN KEY (order_id) REFERENCES orders(id),
+  FOREIGN KEY (book_id) REFERENCES books(id)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS shipments (
+  order_id BIGINT NOT NULL PRIMARY KEY,
+  carrier VARCHAR(80) NOT NULL,
+  tracking_no VARCHAR(100) NOT NULL,
+  shipped_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (order_id) REFERENCES orders(id),
+  UNIQUE (carrier, tracking_no)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS balance_entries (
+  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  account_id BIGINT NOT NULL,
+  order_id BIGINT UNIQUE,
+  amount DECIMAL(12,2) NOT NULL CHECK (amount <> 0),
+  balance_after DECIMAL(12,2) NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CHECK ((order_id IS NULL AND amount > 0) OR (order_id IS NOT NULL AND amount < 0)),
+  FOREIGN KEY (account_id) REFERENCES accounts(id),
+  FOREIGN KEY (order_id) REFERENCES orders(id)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS inventory_movements (
+  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  book_id BIGINT NOT NULL,
+  quantity_delta INT NOT NULL CHECK (quantity_delta <> 0),
+  stock_after INT NOT NULL CHECK (stock_after >= 0),
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX (book_id, id),
+  FOREIGN KEY (book_id) REFERENCES books(id)
