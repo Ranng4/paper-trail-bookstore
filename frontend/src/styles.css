@@ -386,3 +386,7 @@ td .row { gap: 5px; }
   .table-scroll td { display: grid; grid-template-columns: minmax(88px, 30%) minmax(0, 1fr); gap: 8px; padding: 8px 10px; border: 0; }
   .table-scroll td::before { content: attr(data-label); color: var(--muted); font-weight: 650; }
   .table-scroll td .cell-value { overflow-wrap: anywhere; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}

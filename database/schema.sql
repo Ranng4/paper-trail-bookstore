@@ -336,3 +336,4 @@ BEGIN
   UPDATE orders SET status = 'shipped' WHERE id = p_id;
   COMMIT;
 END$$
+DELIMITER ;
