@@ -1,0 +1,17 @@
+flowchart TB
+  acc[accounts] --> ord[orders] --> line[order_lines] --> books[books]
+  books --> inv[inventory_movements]
+  books --> short[manual_shortages] --> po[purchase_orders]
+  sup[suppliers] --> offer[supplier_offers]
+  sup --> po
+  ord --> ship[shipments]
+  ord --> ledger[balance_entries]
+  v1["视图"]
+  p1["过程 1"]
+  p2["过程 2"]
+  t1["触发器"]
+  v1 -.-> short
+  v1 -.-> po
+  p1 -.-> ord
+  p2 -.-> po
+  t1 -.-> inv

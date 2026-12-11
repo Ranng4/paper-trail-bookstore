@@ -1,0 +1,20 @@
+sequenceDiagram
+  participant API as Rust 服务
+  participant P as ship_order 存储过程
+
+  API->>P: CALL ship_order(id, carrier, tracking)
+  P->>P: START TRANSACTION
+  P->>P: 锁订单行与客户账号行（FOR UPDATE）
+  alt 订单无效或余额不足
+    P-->>API: SIGNAL 45000，已 ROLLBACK
+  end
+  loop 按 book_id 升序逐条扣库存
+    P->>P: UPDATE books SET stock=stock-qty<br/>WHERE id=? AND stock>=qty
+    alt ROW_COUNT()=0
+      P-->>API: SIGNAL 45000，已 ROLLBACK
+    end
+  end
+  P->>P: 扣余额、写流水与运单、改订单状态
+  P->>P: COMMIT
+  P-->>API: 成功返回
+  Note over API: 45000 映射为 409，数据未变

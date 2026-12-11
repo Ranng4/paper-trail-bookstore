@@ -1,0 +1,16 @@
+sequenceDiagram
+  participant Y as 前端
+  participant C as 后端
+
+  Note over Y,C: 12.04 14:10 折扣算在哪一层
+  Y->>C: 信用等级与折扣在哪算？
+  C-->>Y: 折扣存 credit_level，<br/>下单时固化到 orders.discount_percent
+  Note over Y,C: 12.04 15:30 缺书口径
+  Y->>C: 低库存与人工登记两个数量对不上
+  C-->>Y: 统一读 v_shortages，<br/>quantity 取两者较大值
+  Note over Y,C: 12.11 14:40 幂等重试
+  Y->>C: 双击提交会生成两笔订单
+  C-->>Y: 用 request_id 加<br/>UNIQUE(customer_id, request_id)
+  Note over Y,C: 12.11 16:05 失败态展示
+  Y->>C: 发货失败时界面显示什么？
+  C-->>Y: 409 提示，库存余额运单都未变
