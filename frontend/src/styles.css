@@ -332,3 +332,57 @@ td:first-child { min-width: 115px; }
 tbody tr:hover { background: color-mix(in srgb, var(--sidebar), var(--paper) 53%); }
 td small { display: block; color: var(--muted); font-size: .77rem; overflow-wrap: anywhere; line-height: 1.45; }
 td .row { gap: 5px; }
+.switch-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; border-bottom: 1px solid var(--rule); }
+.switch-row button { min-height: 44px; padding: 8px 12px; border: 0; border-bottom: 2px solid transparent; background: transparent; }
+.switch-row button.selected { color: var(--accent); border-color: var(--accent); font-weight: 700; }
+.switch-row button:hover { background: var(--subtle); }
+@media (min-width: 1540px) { .book-stage { min-height: 221px; }.cover { --cover-width: 116px; } }
+@media (max-width: 1060px) {
+  .store-layout, .desk-layout { grid-template-columns: 174px minmax(0, 1fr); }
+  .store-sidebar, .desk-sidebar { padding-inline: 11px; }
+  .book-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+}
+@media (max-width: 780px) {
+  .global { grid-template-columns: minmax(0, 1fr) auto; gap: 0 8px; padding: 8px 16px 0; }
+  .top-nav { grid-row: 2; grid-column: 1 / -1; gap: 20px; }
+  .header-actions { grid-row: 1; grid-column: 2; }.theme-switch { width: 44px; }
+  .store-layout, .desk-layout { display: block; }
+  .store-sidebar, .desk-sidebar { padding: 8px 16px; border-right: 0; border-bottom: 1px solid var(--rule); }
+  .side-group { display: flex; flex-wrap: wrap; gap: 5px 8px; }
+  .side-group h2, .store-sidebar .service-group { display: none; }
+  .side-link { display: inline-flex; width: auto; gap: 6px; margin: 0; padding: 6px 8px; font-size: .84rem; }
+  .side-link svg { width: 16px; }.side-link small { font-size: .70rem; }
+  .store-main, .desk-main { padding: 20px 16px 32px; }
+  .section-heading h1, .page-head h1 { font-size: 1.7rem; }
+  .feature { grid-template-columns: 132px minmax(0, 1fr); }
+  .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 520px) {
+  body { font-size: 16px; }
+  .global { padding-inline: 12px; }.header-actions { gap: 1px; }.brand-icon { width: 35px; height: 35px; }.brand { gap: 7px; }.brand strong { font-size: 1.1rem; }
+  .header-actions .user-button { width: 44px; padding: 0; }
+  .user-button span, .bag-button span { display: none; }.bag-button { gap: 5px; padding-inline: 8px; }
+  .store-sidebar, .desk-sidebar { padding-inline: 12px; }
+  .store-main, .desk-main { padding: 14px 12px 32px; }
+  .feature { grid-template-columns: 90px minmax(0, 1fr); min-height: 156px; }
+  .feature h2 { font-size: 1.4rem; }.feature-copy { padding: 12px; }.feature-art { padding: 10px; }
+  .cover.feature-cover { --cover-width: 62px; }
+  .booklist { margin-top: 22px; }
+  .book-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .book-stage { min-height: 158px; }.book-stage .cover { --cover-width: 84px; }.book-info { padding: 9px; }
+  .catalog-tools { flex-wrap: wrap; gap: 8px; }.catalog-tools .searchbox { flex-basis: 100%; }.sort-control { margin-left: auto; }
+  .searchbox input { font-size: 1rem; }.filter-bar { margin: 12px 0; }
+  .title-link { font-size: 1rem; }.book-byline { font-size: .75rem; }
+  .account-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .order-entry > summary { grid-template-columns: minmax(0, 1fr) auto auto; padding-inline: 11px; gap: 7px; }.order-chevron { display: none; }
+  .order-total { font-size: .91rem; }.order-detail { padding-inline: 11px; }
+  .modal-head { padding-inline: 13px; }.modal-body { padding: 14px; }.form-grid, .book-detail { grid-template-columns: 1fr; }
+  .book-detail .book-stage { min-height: 167px; }.book-detail .cover { --cover-width: 93px; }
+  .field :is(input, select, textarea) { font-size: 1rem; }
+  .desk-feature { padding: 16px; }.desk-feature-icon { width: 48px; height: 48px; margin-right: 0; }
+  .table-scroll table, .table-scroll tbody, .table-scroll tr { display: block; }
+  .table-scroll thead { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .table-scroll tbody tr + tr { border-top: 1px solid var(--rule); }
+  .table-scroll td { display: grid; grid-template-columns: minmax(88px, 30%) minmax(0, 1fr); gap: 8px; padding: 8px 10px; border: 0; }
+  .table-scroll td::before { content: attr(data-label); color: var(--muted); font-weight: 650; }
+  .table-scroll td .cell-value { overflow-wrap: anywhere; }

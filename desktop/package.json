@@ -1,0 +1,8 @@
+{
+  "name": "paper-trail-desk",
+  "private": true,
+  "version": "1.0.0",
+  "main": "main.cjs",
+  "scripts": { "start": "electron ." },
+  "devDependencies": { "electron": "^42.5.0" }
+}
