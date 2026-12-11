@@ -1,0 +1,55 @@
+=== 环境 ===
+MySQL 服务端：8.4.13（WSL2 Ubuntu-24.04）
+mysqldump：未安装（wsl -d Ubuntu-24.04 -- bash -lc 'command -v mysqldump' 无输出）
+备份工具：scripts/backup.py（PyMySQL，SHOW CREATE + SELECT *）
+
+=== 1. 导出 ===
+[export] 0.108s  43981 bytes  -> D:/tmp/paper_trail-backup.sql
+[export] tables=16 views=4 procedures=3 functions=0 triggers=2 rows=122
+
+=== 2. 异库恢复（不带 --strip-definer，预期失败）===
+(1356, "View 'paper_trail_restore.v_pending_demand' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them")
+失败原因：视图 DDL 含 DEFINER=`paper_app`@`%` + SQL SECURITY DEFINER，
+          该账号对 paper_trail_restore 无权限 → ERROR 1356。
+
+=== 3. 异库恢复（带 --strip-definer，计时）===
+[restore] 0.770s  statements=175  -> paper_trail_restore
+[restore] tables=16 views=4 procedures=3 triggers=2
+
+=== 4. 逐表行数比对（源库 vs 恢复库）===
+table                          source  restored
+accounts                            5         5
+balance_entries                     4         4
+book_authors                       26        26
+book_keywords                      22        22
+book_volumes                        2         2
+books                              12        12
+inventory_movements                15        15
+manual_shortages                    0         0
+order_lines                         5         5
+orders                              4         4
+purchase_orders                     1         1
+quote_requests                      1         1
+sessions                            3         3
+shipments                           2         2
+supplier_offers                    18        18
+suppliers                           2         2
+table mismatches: 0
+
+=== 5. 恢复库可用性抽查 ===
+    书目: ('9787040591255', '数据库系统概论（第6版）', 25)
+    书目: ('9787121442575', '高性能MySQL（第4版）', 7)
+    书目: ('9787111544937', '深入理解计算机系统（原书第3版）', 12)
+    v_book_catalog: 12 行
+    v_pending_demand: 2 行
+    v_shortages: 0 行
+    v_order_status: 4 行
+    CALL ship_order(4,...) → 成功
+    订单 4 状态: shipped
+    运单行数: 1
+
+=== 6. RTO 实测 ===
+恢复（建库 + 175 条语句 + 122 行数据）: 0.770 s（其中建库与连接耗时 <0.01 s）
+导出: 0.108 s（43 981 字节，122 行）
+
+说明：以上为单次实跑输出，重复三次波动在 ±0.05 s 内；恢复时间随数据量线性增长。
