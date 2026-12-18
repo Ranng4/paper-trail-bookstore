@@ -6,11 +6,9 @@ try {
     if (!(Test-Path -LiteralPath '.env') -and !$env:BOOKSTORE_DB) {
         throw 'Configure the MySQL80 connection in lab6/.env. See README.md.'
     }
-    $mysql = Get-Service -Name MySQL80 -ErrorAction SilentlyContinue
-    if (!$mysql) { throw 'Windows service MySQL80 is missing. See README.md.' }
-    if ($mysql.Status -ne 'Running') {
-        try { Start-Service -Name MySQL80 -ErrorAction Stop }
-        catch { Write-Warning 'MySQL80 could not be started. The gateway will stay online and wait for the Windows service.' }
+    if (!(Get-NetTCPConnection -LocalPort 3306 -State Listen -ErrorAction SilentlyContinue)) {
+        wslc start mysql
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     }
     if (!(Test-Path -LiteralPath 'frontend/node_modules/.bin/vite.cmd')) {
         npm.cmd --prefix frontend ci --no-audit --no-fund

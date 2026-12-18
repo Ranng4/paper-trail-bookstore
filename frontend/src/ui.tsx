@@ -105,7 +105,7 @@ export function OrderList({ orders, staff = false, ship, restock, highlight = 0,
   return <div className="order-list">{orders.map(order => <details className="order-entry" key={order.id} open={order.id === highlight ? true : undefined}>
     <summary><span><strong className="mono">{orderNumber(order.id)}</strong>
       <small>{staff ? `${order.customer_name} · ` : ''}{date(order.created_at)} · {order.items.reduce((sum, item) => sum + item.quantity, 0)} 册</small></span>
-      <Pill tone={order.fulfillment === 'backorder' ? 'amber' : 'green'}>{fulfillmentLabels[order.fulfillment]}</Pill>
+      <Pill tone={order.fulfillment === 'shipped' ? 'green' : order.fulfillment === 'backorder' ? 'red' : 'amber'}>{fulfillmentLabels[order.fulfillment]}</Pill>
       <strong className="order-total">{yuan(order.total)}</strong><ChevronDown className="order-chevron" size={18} /></summary>
     <div className="order-detail">
       <dl className="definition"><dt>收货地址</dt><dd>{order.address}</dd><dt>会员折扣</dt><dd>减免 {order.discount_percent}%</dd>
